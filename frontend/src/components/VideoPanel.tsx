@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Play, ExternalLink, ListVideo, X } from 'lucide-react';
+import { Play, ExternalLink, X } from 'lucide-react';
 import type { GameMeta, PositionEntry } from '../types/chess';
 
 interface VideoPanelProps {
@@ -21,7 +21,7 @@ function formatTs(seconds: number): string {
 export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadGame }) => {
   const [seriesFilter, setSeriesFilter] = useState<string>('ALL');
   const [eloFilter, setEloFilter] = useState<string>('ALL');
-  const [visibleCount, setVisibleCount] = useState(12);
+  const [visibleCount, setVisibleCount] = useState(15);
   const [embeddedVideo, setEmbeddedVideo] = useState<{ vid: string; ts: number; title: string } | null>(
     null
   );
@@ -49,21 +49,16 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
   }, [games]);
 
   return (
-    <div className="bg-[#262421] border border-[#3a3832] rounded-md overflow-hidden flex flex-col">
-      {/* Header & Filters */}
-      <div className="px-3 py-2 bg-[#1f1d1a] border-b border-[#34322c] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <ListVideo className="w-4 h-4 text-rose-400" />
-          <span className="text-xs font-semibold text-neutral-200">
-            教学视频对照 ({matchedItems.length})
-          </span>
-        </div>
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Filters */}
+      <div className="px-3 py-1.5 bg-[#201e1b] border-b border-[#32302a] flex items-center justify-between gap-2 shrink-0">
+        <span className="text-[11px] text-neutral-400">共 {matchedItems.length} 局视频</span>
         <div className="flex items-center gap-1.5">
           <select
             value={seriesFilter}
             onChange={(e) => {
               setSeriesFilter(e.target.value);
-              setVisibleCount(12);
+              setVisibleCount(15);
             }}
             className="bg-[#2a2824] border border-[#3d3a34] rounded px-1.5 py-0.5 text-[11px] text-neutral-300 outline-none"
           >
@@ -78,7 +73,7 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
             value={eloFilter}
             onChange={(e) => {
               setEloFilter(e.target.value);
-              setVisibleCount(12);
+              setVisibleCount(15);
             }}
             className="bg-[#2a2824] border border-[#3d3a34] rounded px-1.5 py-0.5 text-[11px] text-neutral-300 outline-none"
           >
@@ -93,7 +88,7 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
 
       {/* Inline YouTube IFrame Player */}
       {embeddedVideo && (
-        <div className="relative bg-black border-b border-[#34322c]">
+        <div className="relative bg-black border-b border-[#34322c] shrink-0">
           <div className="flex items-center justify-between px-3 py-1 bg-[#171614] text-[11px] text-neutral-300">
             <span className="truncate pr-2">{embeddedVideo.title}</span>
             <button
@@ -104,7 +99,7 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="aspect-video w-full">
+          <div className="aspect-video w-full max-h-48">
             <iframe
               key={`${embeddedVideo.vid}-${embeddedVideo.ts}`}
               className="w-full h-full"
@@ -118,9 +113,9 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
       )}
 
       {/* Video list */}
-      <div className="max-h-72 overflow-y-auto divide-y divide-[#302e29]">
+      <div className="flex-1 overflow-y-auto divide-y divide-[#2e2c27]">
         {matchedItems.length === 0 ? (
-          <div className="px-3 py-4 text-center text-xs text-neutral-500">
+          <div className="h-full flex items-center justify-center px-4 text-center text-xs text-neutral-500">
             当前筛选条件下暂无对应视频
           </div>
         ) : (
@@ -130,18 +125,16 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
                 key={`${game.id}-${idx}`}
                 className="px-3 py-2 hover:bg-[#2f2c27] transition-colors flex flex-col gap-1.5"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-neutral-200 line-clamp-1">
-                      {game.title}
-                    </div>
-                    <div className="text-[11px] text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                      <span className="text-emerald-400/90">{game.series}</span>
-                      <span>
-                        Danya ({game.dc === 'w' ? '白' : '黑'} {game.de}) vs {game.opp} ({game.oe})
-                      </span>
-                      <span className="text-neutral-300 font-mono">⏱ {formatTs(ts)}</span>
-                    </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-neutral-200 line-clamp-1">
+                    {game.title}
+                  </div>
+                  <div className="text-[11px] text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                    <span className="text-emerald-400/90">{game.series}</span>
+                    <span>
+                      Danya ({game.dc === 'w' ? '白' : '黑'} {game.de}) vs {game.opp} ({game.oe})
+                    </span>
+                    <span className="text-neutral-300 font-mono">⏱ {formatTs(ts)}</span>
                   </div>
                 </div>
 
@@ -159,7 +152,7 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
                     onClick={() => onLoadGame(game, ts)}
                     className="px-2 py-0.5 rounded bg-[#33302b] text-neutral-200 border border-[#45423b] hover:bg-[#3f3b35] text-[11px] cursor-pointer"
                   >
-                    载入整局棋谱 ({game.moves.length}步)
+                    载入整局 ({game.moves.length}步)
                   </button>
                   <a
                     href={`https://youtu.be/${game.vid}?t=${ts}`}
@@ -176,7 +169,7 @@ export const VideoPanel: React.FC<VideoPanelProps> = ({ position, games, onLoadG
 
             {visibleCount < matchedItems.length && (
               <button
-                onClick={() => setVisibleCount((c) => c + 15)}
+                onClick={() => setVisibleCount((c) => c + 20)}
                 className="w-full py-2 text-xs text-sky-400 hover:bg-[#302d28] cursor-pointer"
               >
                 加载更多（还有 {matchedItems.length - visibleCount} 条）

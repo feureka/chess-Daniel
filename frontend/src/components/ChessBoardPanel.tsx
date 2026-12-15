@@ -5,16 +5,26 @@ import type { Key } from 'chessground/types';
 import type { DrawShape } from 'chessground/draw';
 import { Chess } from 'chess.js';
 
+export type BoardTheme = 'blue' | 'green' | 'wood';
+
+export type ArrowBrush =
+  | 'greenStrong'
+  | 'greenMid'
+  | 'greenLight'
+  | 'yellowStrong'
+  | 'yellowLight'
+  | 'blue';
+
 export interface BoardArrow {
   from: Key;
   to: Key;
-  brush: 'green' | 'blue' | 'yellow' | 'red';
-  label?: string;
+  brush: ArrowBrush;
 }
 
 interface ChessBoardPanelProps {
   fen: string;
   orientation: 'white' | 'black';
+  theme: BoardTheme;
   lastMove?: [Key, Key];
   arrows: BoardArrow[];
   onMove: (from: Key, to: Key) => void;
@@ -44,6 +54,7 @@ function getLegalDests(fen: string): Map<Key, Key[]> {
 export const ChessBoardPanel: React.FC<ChessBoardPanelProps> = ({
   fen,
   orientation,
+  theme,
   lastMove,
   arrows,
   onMove,
@@ -92,10 +103,15 @@ export const ChessBoardPanel: React.FC<ChessBoardPanelProps> = ({
         defaultSnapToValidMove: true,
         eraseOnClick: true,
         brushes: {
-          green: { key: 'g', color: '#15781B', opacity: 0.85, lineWidth: 10 },
-          red: { key: 'r', color: '#882020', opacity: 0.85, lineWidth: 10 },
-          blue: { key: 'b', color: '#003088', opacity: 0.85, lineWidth: 10 },
-          yellow: { key: 'y', color: '#e68f00', opacity: 0.85, lineWidth: 9 },
+          greenStrong: { key: 'gs', color: '#16a34a', opacity: 0.9, lineWidth: 12 },
+          greenMid: { key: 'gm', color: '#16a34a', opacity: 0.72, lineWidth: 8 },
+          greenLight: { key: 'gl', color: '#16a34a', opacity: 0.52, lineWidth: 5 },
+          yellowStrong: { key: 'ys', color: '#f59e0b', opacity: 0.85, lineWidth: 10 },
+          yellowLight: { key: 'yl', color: '#f59e0b', opacity: 0.6, lineWidth: 6 },
+          blue: { key: 'b', color: '#2563eb', opacity: 0.88, lineWidth: 10 },
+          green: { key: 'g', color: '#16a34a', opacity: 0.85, lineWidth: 10 },
+          red: { key: 'r', color: '#dc2626', opacity: 0.85, lineWidth: 10 },
+          yellow: { key: 'y', color: '#f59e0b', opacity: 0.85, lineWidth: 9 },
         },
       },
       animation: {
@@ -137,13 +153,17 @@ export const ChessBoardPanel: React.FC<ChessBoardPanelProps> = ({
       orig: a.from,
       dest: a.to,
       brush: a.brush,
-      ...(a.label ? { label: { text: a.label } } : {}),
     }));
     api.setAutoShapes(shapes);
   }, [fen, orientation, lastMove, arrows]);
 
+  const themeClass =
+    theme === 'blue' ? 'board-theme-blue' : theme === 'green' ? 'board-theme-green' : '';
+
   return (
-    <div className="relative w-full aspect-square max-w-[600px] shadow-2xl rounded-sm overflow-hidden border border-[#2f2d28]">
+    <div
+      className={`relative w-full h-full aspect-square shadow-2xl rounded-sm overflow-hidden border border-[#2f2d28] ${themeClass}`}
+    >
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );

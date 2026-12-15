@@ -1,13 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
-  ArrowUpDown,
-  X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import type { GameMeta, HistoryNode } from '../types/chess';
 
 interface MoveListPanelProps {
@@ -15,8 +7,6 @@ interface MoveListPanelProps {
   currentIndex: number;
   activeGame: GameMeta | null;
   onJumpTo: (index: number) => void;
-  onReset: () => void;
-  onFlip: () => void;
   onClearActiveGame: () => void;
 }
 
@@ -25,8 +15,6 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = ({
   currentIndex,
   activeGame,
   onJumpTo,
-  onReset,
-  onFlip,
   onClearActiveGame,
 }) => {
   const activeRef = useRef<HTMLButtonElement | null>(null);
@@ -35,8 +23,14 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = ({
     activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [currentIndex]);
 
-  // Group history (skip index 0 which is starting position) into pairs: [whiteNode, blackNode?]
-  const pairs: { moveNumber: number; white: HistoryNode; black?: HistoryNode; wIdx: number; bIdx?: number }[] = [];
+  const pairs: {
+    moveNumber: number;
+    white: HistoryNode;
+    black?: HistoryNode;
+    wIdx: number;
+    bIdx?: number;
+  }[] = [];
+
   for (let i = 1; i < history.length; i++) {
     const node = history[i];
     if (node.color === 'w') {
@@ -61,10 +55,9 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = ({
   }
 
   return (
-    <div className="bg-[#262421] border border-[#3a3832] rounded-md flex flex-col overflow-hidden">
-      {/* Active loaded game header */}
+    <div className="h-full flex flex-col overflow-hidden">
       {activeGame && (
-        <div className="px-3 py-2 bg-[#2d382d] border-b border-[#3d4d3d] flex items-center justify-between gap-2">
+        <div className="px-3 py-1.5 bg-[#253125] border-b border-[#364736] flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
             <div className="text-xs font-semibold text-emerald-300 truncate">
               {activeGame.dc === 'w'
@@ -86,21 +79,27 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = ({
         </div>
       )}
 
-      {/* Move pairs table */}
-      <div className="h-36 sm:h-40 overflow-y-auto px-2 py-1.5 font-mono text-xs">
+      <div className="flex-1 overflow-y-auto px-2 py-1.5 font-mono text-xs">
         {pairs.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-neutral-500 text-xs font-sans">
-            在左侧棋盘走子，或点击下方候选招法开始分析
+          <div className="h-full flex items-center justify-center text-neutral-500 text-xs font-sans text-center px-4">
+            在左侧棋盘走子，或切换到「实战库」点击着法开始分析
           </div>
         ) : (
-          <div className="grid grid-cols-[2.2rem_1fr_1fr] gap-y-0.5 items-center">
-            {pairs.map((p) => (
-              <React.Fragment key={p.wIdx}>
-                <span className="text-neutral-500 text-right pr-2 select-none">{p.moveNumber}.</span>
+          <div className="flex flex-col">
+            {pairs.map((p, rowIdx) => (
+              <div
+                key={p.wIdx}
+                className={`grid grid-cols-[2.4rem_5.5rem_1fr] items-center rounded-sm px-1 py-0.5 ${
+                  rowIdx % 2 === 1 ? 'bg-[#22201d]' : ''
+                }`}
+              >
+                <span className="text-neutral-500 text-right pr-2.5 select-none tabular-nums">
+                  {p.moveNumber}.
+                </span>
                 <button
                   ref={currentIndex === p.wIdx ? activeRef : null}
                   onClick={() => onJumpTo(p.wIdx)}
-                  className={`text-left px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                  className={`text-left px-2 py-0.5 rounded-sm w-fit min-w-[3.5rem] transition-colors cursor-pointer ${
                     currentIndex === p.wIdx
                       ? 'bg-[#3b5998] text-white font-bold'
                       : 'text-neutral-200 hover:bg-[#33302b]'
@@ -112,7 +111,7 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = ({
                   <button
                     ref={currentIndex === p.bIdx ? activeRef : null}
                     onClick={() => onJumpTo(p.bIdx!)}
-                    className={`text-left px-2 py-0.5 rounded transition-colors cursor-pointer ${
+                    className={`text-left px-2 py-0.5 rounded-sm w-fit min-w-[3.5rem] transition-colors cursor-pointer ${
                       currentIndex === p.bIdx
                         ? 'bg-[#3b5998] text-white font-bold'
                         : 'text-neutral-200 hover:bg-[#33302b]'
@@ -123,67 +122,10 @@ export const MoveListPanel: React.FC<MoveListPanelProps> = ({
                 ) : (
                   <span />
                 )}
-              </React.Fragment>
+              </div>
             ))}
           </div>
         )}
-      </div>
-
-      {/* Board Navigation Controls */}
-      <div className="flex items-center justify-between px-2 py-1.5 bg-[#1f1d1a] border-t border-[#34322c]">
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => onJumpTo(0)}
-            disabled={currentIndex <= 0}
-            className="p-1.5 rounded text-neutral-300 hover:bg-[#33302b] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-            title="回到开局 (Home)"
-          >
-            <ChevronFirst className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => onJumpTo(Math.max(0, currentIndex - 1))}
-            disabled={currentIndex <= 0}
-            className="p-1.5 rounded text-neutral-300 hover:bg-[#33302b] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-            title="上一步 (←)"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => onJumpTo(Math.min(history.length - 1, currentIndex + 1))}
-            disabled={currentIndex >= history.length - 1}
-            className="p-1.5 rounded text-neutral-300 hover:bg-[#33302b] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-            title="下一步 (→)"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => onJumpTo(history.length - 1)}
-            disabled={currentIndex >= history.length - 1}
-            className="p-1.5 rounded text-neutral-300 hover:bg-[#33302b] disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
-            title="跳到最后 (End)"
-          >
-            <ChevronLast className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1">
-          <button
-            onClick={onFlip}
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs text-neutral-300 hover:bg-[#33302b] cursor-pointer"
-            title="翻转棋盘"
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            翻转
-          </button>
-          <button
-            onClick={onReset}
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs text-neutral-300 hover:bg-[#33302b] cursor-pointer"
-            title="重置棋盘"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            重置
-          </button>
-        </div>
       </div>
     </div>
   );

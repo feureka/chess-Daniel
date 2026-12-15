@@ -25,13 +25,11 @@ export const EnginePanel: React.FC<EnginePanelProps> = ({
   onHoverUci,
 }) => {
   return (
-    <div className="bg-[#262421] border border-[#3a3832] rounded-md overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-2 bg-[#1f1d1a] border-b border-[#34322c]">
+    <div className="border-b border-[#34322c] shrink-0">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-[#1f1d1a] border-b border-[#2e2c27]">
         <div className="flex items-center gap-2">
-          <Cpu className={`w-4 h-4 ${enabled ? 'text-sky-400' : 'text-neutral-500'}`} />
-          <span className="text-xs font-semibold tracking-wide text-neutral-200">
-            Stockfish 17.1 引擎分析
-          </span>
+          <Cpu className={`w-3.5 h-3.5 ${enabled ? 'text-sky-400' : 'text-neutral-500'}`} />
+          <span className="text-xs font-semibold text-neutral-200">Stockfish 17.1</span>
           {enabled && (
             <span className="text-[11px] text-neutral-400">
               {!isReady ? '加载中...' : isAnalyzing ? `深度 ${depth}...` : `深度 ${depth}`}
@@ -40,25 +38,25 @@ export const EnginePanel: React.FC<EnginePanelProps> = ({
         </div>
         <button
           onClick={onToggle}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+          className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
             enabled
-              ? 'bg-sky-600/25 text-sky-300 border border-sky-500/40 hover:bg-sky-600/35'
+              ? 'bg-sky-600/20 text-sky-300 border border-sky-500/40 hover:bg-sky-600/30'
               : 'bg-[#33302b] text-neutral-400 border border-[#45423b] hover:text-neutral-200'
           }`}
         >
           <Power className="w-3 h-3" />
-          {enabled ? '已开启' : '已关闭'}
+          {enabled ? '开启' : '关闭'}
         </button>
       </div>
 
       {enabled && (
-        <div className="divide-y divide-[#302e29]">
+        <div className="divide-y divide-[#2e2c27] bg-[#24221f]">
           {lines.length === 0 ? (
-            <div className="px-3 py-2.5 text-xs text-neutral-500">
+            <div className="px-3 py-2 text-xs text-neutral-500">
               {isReady ? '正在计算最佳着法...' : '正在初始化 WASM 引擎...'}
             </div>
           ) : (
-            lines.map((line) => {
+            lines.slice(0, 3).map((line) => {
               const scoreStr = formatScore(line);
               const isWhiteAdv = line.score >= 0;
               const firstUci = line.pv[0];
@@ -68,10 +66,10 @@ export const EnginePanel: React.FC<EnginePanelProps> = ({
                   onMouseEnter={() => firstUci && onHoverUci(firstUci)}
                   onMouseLeave={() => onHoverUci(null)}
                   onClick={() => firstUci && onPlayUci(firstUci)}
-                  className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-[#302d28] cursor-pointer transition-colors"
+                  className="flex items-center gap-2 px-3 py-1 hover:bg-[#302d28] cursor-pointer transition-colors"
                 >
                   <span
-                    className={`w-12 shrink-0 text-center text-xs font-bold py-0.5 rounded ${
+                    className={`w-11 shrink-0 text-center text-[11px] font-bold py-0.5 rounded-sm tabular-nums ${
                       isWhiteAdv
                         ? 'bg-[#e8e6e1] text-[#1a1917]'
                         : 'bg-[#171614] text-[#e8e6e1] border border-[#3d3a34]'

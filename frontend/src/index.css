@@ -17,6 +17,81 @@
   height: 100%;
 }
 
+/* Put coordinates inside board squares like Chess.com */
+.cg-wrap coords.ranks {
+  top: 2px;
+  left: 4px;
+  right: auto;
+  width: auto;
+  align-items: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cg-wrap coords.ranks coord {
+  transform: none;
+  padding-top: 2px;
+}
+
+.cg-wrap coords.files {
+  bottom: 2px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: lowercase;
+}
+
+.cg-wrap coords.files coord {
+  padding-right: 4px;
+}
+
+/* Theme: Blue-White (Chess.com Blue style) */
+.board-theme-blue cg-board {
+  background-color: #f0f1f0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' x='0' y='0' fill='%23f0f1f0'/%3E%3Crect width='1' height='1' x='1' y='0' fill='%234b8be6'/%3E%3Crect width='1' height='1' x='0' y='1' fill='%234b8be6'/%3E%3Crect width='1' height='1' x='1' y='1' fill='%23f0f1f0'/%3E%3C/svg%3E");
+  background-size: 25% 25%;
+}
+
+.board-theme-blue .orientation-white .ranks :nth-child(odd),
+.board-theme-blue .orientation-white .files :nth-child(even),
+.board-theme-blue .orientation-black .ranks :nth-child(even),
+.board-theme-blue .orientation-black .files :nth-child(odd) {
+  color: #366fc2;
+}
+
+.board-theme-blue .orientation-white .ranks :nth-child(even),
+.board-theme-blue .orientation-white .files :nth-child(odd),
+.board-theme-blue .orientation-black .ranks :nth-child(odd),
+.board-theme-blue .orientation-black .files :nth-child(even) {
+  color: #f0f1f0;
+}
+
+/* Theme: Green-White (Chess.com Tournament Green) */
+.board-theme-green cg-board {
+  background-color: #eeeed2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' x='0' y='0' fill='%23eeeed2'/%3E%3Crect width='1' height='1' x='1' y='0' fill='%23769656'/%3E%3Crect width='1' height='1' x='0' y='1' fill='%23769656'/%3E%3Crect width='1' height='1' x='1' y='1' fill='%23eeeed2'/%3E%3C/svg%3E");
+  background-size: 25% 25%;
+}
+
+.board-theme-green .orientation-white .ranks :nth-child(odd),
+.board-theme-green .orientation-white .files :nth-child(even),
+.board-theme-green .orientation-black .ranks :nth-child(even),
+.board-theme-green .orientation-black .files :nth-child(odd) {
+  color: #5b783e;
+}
+
+.board-theme-green .orientation-white .ranks :nth-child(even),
+.board-theme-green .orientation-white .files :nth-child(odd),
+.board-theme-green .orientation-black .ranks :nth-child(odd),
+.board-theme-green .orientation-black .files :nth-child(even) {
+  color: #eeeed2;
+}
+
 /* Custom thin scrollbars for dark analysis workspace */
 ::-webkit-scrollbar {
   width: 6px;

@@ -1,8 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { Key } from 'chessground/types';
-import { Copy, Check, Sparkles, Compass, Bot } from 'lucide-react';
-import { ChessBoardPanel, type BoardArrow } from './components/ChessBoardPanel';
+import {
+  Copy,
+  Check,
+  Compass,
+  Bot,
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  ArrowUpDown,
+  BookOpen,
+  ListOrdered,
+  ListVideo,
+} from 'lucide-react';
+import { ChessBoardPanel, type BoardArrow, type BoardTheme } from './components/ChessBoardPanel';
 import { EvalBar } from './components/EvalBar';
 import { EnginePanel } from './components/EnginePanel';
 import { MoveListPanel } from './components/MoveListPanel';
@@ -25,6 +39,8 @@ const INITIAL_HISTORY: HistoryNode[] = [
   },
 ];
 
+type RightTab = 'moves' | 'explorer' | 'videos';
+
 function uciToKeys(uci: string): [Key, Key] | null {
   if (!uci || uci.length < 4) return null;
   return [uci.slice(0, 2) as Key, uci.slice(2, 4) as Key];
@@ -36,8 +52,10 @@ export function App() {
   const [history, setHistory] = useState<HistoryNode[]>(INITIAL_HISTORY);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [boardTheme, setBoardTheme] = useState<BoardTheme>('blue');
   const [perspective, setPerspective] = useState<PlayPerspective>('white');
   const [autoReply, setAutoReply] = useState(false);
+  const [activeTab, setActiveTab] = useState<RightTab>('explorer');
 
   const [engineEnabled, setEngineEnabled] = useState(true);
   const [showDanyaArrows, setShowDanyaArrows] = useState(true);
@@ -61,7 +79,6 @@ export function App() {
     return uciToKeys(currentNode.uci) ?? undefined;
   }, [currentNode]);
 
-  // Execute a move from current position (either SAN or {from, to})
   const makeMove = useCallback(
     (moveInput: string | { from: string; to: string; promotion?: string }) => {
       try {
@@ -163,9 +180,10 @@ export function App() {
     setHistory(nodes);
     setCurrentIndex(targetTs !== undefined ? targetPly : 0);
     setOrientation(game.dc === 'w' ? 'white' : 'black');
+    setActiveTab('moves');
   }, []);
 
-  // Optional auto-reply when user is in "我执白" or "我执黑" mode
+  // Auto-reply in Play White / Play Black mode
   useEffect(() => {
     if (!autoReply || perspective === 'free' || activeGame) return;
     const isOpponentTurn =
@@ -173,7 +191,6 @@ export function App() {
       (perspective === 'black' && currentTurn === 'w');
     if (!isOpponentTurn) return;
 
-    // Pick most frequent move from database (preferring Danya's repertoire if available, else opponent's)
     const topDanya = positionData?.d[0];
     const topOpp = positionData?.o[0];
     let chosenSan: string | null = null;
@@ -194,7 +211,7 @@ export function App() {
     return () => clearTimeout(timer);
   }, [autoReply, perspective, currentTurn, positionData, activeGame, makeMove]);
 
-  // Keyboard navigation (Left/Right/Home/End)
+  // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -222,17 +239,11 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [history.length]);
 
-  // Build SVG Arrows for Chessground
+  // Clean SVG arrows without numbers (thickness reflects frequency, max ~4 arrows)
   const arrows = useMemo<BoardArrow[]>(() => {
     const list: BoardArrow[] = [];
     const seen = new Set<string>();
 
-    // Determine whether to emphasize opponent's response arrows based on perspective
-    const isUsersTurn =
-      (perspective === 'white' && currentTurn === 'w') ||
-      (perspective === 'black' && currentTurn === 'b');
-
-    // 1. Hovered move arrow takes highest visual priority
     if (hoveredUci) {
       const keys = uciToKeys(hoveredUci);
       if (keys) {
@@ -241,7 +252,6 @@ export function App() {
       }
     }
 
-    // 2. Engine top move arrow (Blue)
     if (engineEnabled && showEngineArrow && lines[0]?.pv[0]) {
       const uci = lines[0].pv[0];
       const keys = uciToKeys(uci);
@@ -251,37 +261,34 @@ export function App() {
       }
     }
 
-    // 3. Danya's repertoire arrows (Green)
-    if (showDanyaArrows && positionData?.d) {
-      const limit = perspective !== 'free' && !isUsersTurn ? 4 : 3;
-      for (const [, uci, w, d, l] of positionData.d.slice(0, limit)) {
+    const danyaMoves = positionData?.d || [];
+    const oppMoves = positionData?.o || [];
+    const maxCount = Math.max(
+      1,
+      ...danyaMoves.map((m) => m[2] + m[3] + m[4]),
+      ...oppMoves.map((m) => m[2] + m[3] + m[4])
+    );
+
+    if (showDanyaArrows && danyaMoves.length > 0) {
+      for (const [, uci, w, d, l] of danyaMoves.slice(0, 2)) {
         const keys = uciToKeys(uci);
         if (keys && !seen.has(uci.slice(0, 4))) {
-          const total = w + d + l;
-          list.push({
-            from: keys[0],
-            to: keys[1],
-            brush: 'green',
-            label: total > 1 ? `${total}` : undefined,
-          });
+          const ratio = (w + d + l) / maxCount;
+          const brush =
+            ratio >= 0.5 ? 'greenStrong' : ratio >= 0.2 ? 'greenMid' : 'greenLight';
+          list.push({ from: keys[0], to: keys[1], brush });
           seen.add(uci.slice(0, 4));
         }
       }
     }
 
-    // 4. Opponents' moves arrows (Yellow)
-    if (showOppArrows && positionData?.o) {
-      const limit = perspective !== 'free' && !isUsersTurn ? 3 : 2;
-      for (const [, uci, w, d, l] of positionData.o.slice(0, limit)) {
+    if (showOppArrows && oppMoves.length > 0) {
+      for (const [, uci, w, d, l] of oppMoves.slice(0, 1)) {
         const keys = uciToKeys(uci);
         if (keys && !seen.has(uci.slice(0, 4))) {
-          const total = w + d + l;
-          list.push({
-            from: keys[0],
-            to: keys[1],
-            brush: 'yellow',
-            label: total > 1 ? `${total}` : undefined,
-          });
+          const ratio = (w + d + l) / maxCount;
+          const brush = ratio >= 0.4 ? 'yellowStrong' : 'yellowLight';
+          list.push({ from: keys[0], to: keys[1], brush });
           seen.add(uci.slice(0, 4));
         }
       }
@@ -289,8 +296,6 @@ export function App() {
 
     return list;
   }, [
-    perspective,
-    currentTurn,
     hoveredUci,
     engineEnabled,
     showEngineArrow,
@@ -306,147 +311,154 @@ export function App() {
     setTimeout(() => setCopiedFen(false), 1500);
   };
 
-  return (
-    <div className="min-h-screen bg-[#161512] text-[#cfcfcf] flex flex-col">
-      {/* Compact Header */}
-      <header className="border-b border-[#2c2a25] bg-[#1b1a17] px-4 py-2.5">
-        <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">
-              ♞
-            </div>
-            <div>
-              <h1 className="text-sm sm:text-base font-bold text-white tracking-tight flex items-center gap-2">
-                Danya Chess Analyzer
-                <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-[#2a2824] text-neutral-300 border border-[#3a3832]">
-                  {fullReady ? `${games.length} 局实战库就绪` : '开局库秒开 · 完整库后台同步中...'}
-                </span>
-              </h1>
-            </div>
-          </div>
+  const explorerCount = (positionData?.d.length ?? 0) + (positionData?.o.length ?? 0);
+  const videoCount = positionData?.v.length ?? 0;
 
-          {/* Perspective & Arrow Mode Controls */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-[#262421] p-0.5 rounded-md border border-[#3a3832] text-xs">
+  return (
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#161512] text-[#cfcfcf] flex flex-col">
+      {/* Slim Top Header */}
+      <header className="shrink-0 border-b border-[#2c2a25] bg-[#1b1a17] px-3 sm:px-5 h-11 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded bg-[#4b8be6]/20 border border-[#4b8be6]/40 flex items-center justify-center text-[#4b8be6] font-bold text-base shrink-0">
+            ♞
+          </div>
+          <h1 className="text-sm font-bold text-white tracking-tight truncate">
+            Danya Chess Analyzer
+          </h1>
+          <span className="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-full bg-[#262421] text-neutral-400 border border-[#3a3832]">
+            {fullReady ? `${games.length} 局就绪` : '开局库秒开 · 同步中...'}
+          </span>
+        </div>
+
+        {/* Board Theme Switcher */}
+        <div className="flex items-center gap-1.5 text-xs shrink-0">
+          <span className="text-neutral-500 hidden sm:inline">棋盘:</span>
+          <div className="flex items-center bg-[#262421] p-0.5 rounded border border-[#3a3832]">
+            {(
+              [
+                ['blue', '蓝白'],
+                ['green', '绿白'],
+                ['wood', '木纹'],
+              ] as [BoardTheme, string][]
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setBoardTheme(key)}
+                className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
+                  boardTheme === key
+                    ? 'bg-[#4b8be6] text-white font-semibold'
+                    : 'text-neutral-400 hover:text-neutral-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+
+      {/* Single-Screen Workspace */}
+      <main className="flex-1 min-h-0 w-full max-w-[1320px] mx-auto p-2.5 sm:p-4 flex flex-col lg:flex-row items-center justify-center gap-3 lg:gap-4">
+        {/* Left: Eval Bar + Full-Height Square Board */}
+        <div className="flex items-stretch gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none lg:h-[min(calc(100vh-80px),680px)] shrink-0">
+          <EvalBar topLine={lines[0]} orientation={orientation} enabled={engineEnabled} />
+          <div className="flex-1 lg:flex-none lg:h-full aspect-square">
+            <ChessBoardPanel
+              fen={currentFen}
+              orientation={orientation}
+              theme={boardTheme}
+              lastMove={lastMove}
+              arrows={arrows}
+              onMove={handleBoardMove}
+            />
+          </div>
+        </div>
+
+        {/* Right: Fixed-Height Unified Analysis Panel */}
+        <div className="w-full max-w-[600px] lg:w-[440px] xl:w-[480px] h-[540px] lg:h-[min(calc(100vh-80px),680px)] bg-[#262421] border border-[#3a3832] rounded-md flex flex-col overflow-hidden shrink-0">
+          {/* Perspective & Arrow Controls */}
+          <div className="px-2.5 py-2 bg-[#1f1d1a] border-b border-[#32302a] flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center bg-[#2a2824] p-0.5 rounded border border-[#3a3832] text-[11px]">
               <button
                 onClick={() => handlePerspectiveChange('white')}
-                className={`px-2.5 py-1 rounded cursor-pointer transition-colors ${
+                className={`px-2 py-1 rounded cursor-pointer transition-colors ${
                   perspective === 'white'
                     ? 'bg-[#e8e6e1] text-[#161512] font-semibold'
                     : 'text-neutral-300 hover:text-white'
                 }`}
               >
-                我执白 (看黑方箭头)
+                我执白
               </button>
               <button
                 onClick={() => handlePerspectiveChange('black')}
-                className={`px-2.5 py-1 rounded cursor-pointer transition-colors ${
+                className={`px-2 py-1 rounded cursor-pointer transition-colors ${
                   perspective === 'black'
-                    ? 'bg-[#3b3933] text-white font-semibold border border-[#524f47]'
+                    ? 'bg-[#3b3933] text-white font-semibold'
                     : 'text-neutral-300 hover:text-white'
                 }`}
               >
-                我执黑 (看白方箭头)
+                我执黑
               </button>
               <button
                 onClick={() => handlePerspectiveChange('free')}
-                className={`px-2.5 py-1 rounded cursor-pointer transition-colors flex items-center gap-1 ${
+                className={`px-2 py-1 rounded cursor-pointer transition-colors flex items-center gap-1 ${
                   perspective === 'free'
                     ? 'bg-sky-600/30 text-sky-200 font-semibold'
                     : 'text-neutral-300 hover:text-white'
                 }`}
               >
-                <Compass className="w-3.5 h-3.5" />
-                自由分析
+                <Compass className="w-3 h-3" />
+                自由
               </button>
             </div>
 
-            {perspective !== 'free' && (
-              <button
-                onClick={() => setAutoReply((v) => !v)}
-                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs border cursor-pointer transition-colors ${
-                  autoReply
-                    ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40'
-                    : 'bg-[#262421] text-neutral-400 border-[#3a3832] hover:text-neutral-200'
-                }`}
-                title="开启后，你走完一步棋，对手会自动按实战最高频走法回应"
-              >
-                <Bot className="w-3.5 h-3.5" />
-                {autoReply ? '自动应子: 开' : '自动应子: 关'}
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+            <div className="flex items-center gap-2 text-[11px]">
+              {perspective !== 'free' && (
+                <button
+                  onClick={() => setAutoReply((v) => !v)}
+                  className={`flex items-center gap-1 px-2 py-1 rounded border cursor-pointer transition-colors ${
+                    autoReply
+                      ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40'
+                      : 'bg-[#2a2824] text-neutral-400 border-[#3a3832] hover:text-neutral-200'
+                  }`}
+                  title="走完一步后自动按实战最高频走法应子"
+                >
+                  <Bot className="w-3 h-3" />
+                  自动应子
+                </button>
+              )}
 
-      {/* Main Analysis Workspace */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-[minmax(320px,640px)_1fr] gap-4 items-start">
-        {/* Left Column: Eval Bar + Chessground Board + Arrow Toggles */}
-        <div className="flex flex-col gap-2.5">
-          <div className="flex items-stretch gap-2 w-full">
-            <div className="h-auto">
-              <EvalBar topLine={lines[0]} orientation={orientation} enabled={engineEnabled} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <ChessBoardPanel
-                fen={currentFen}
-                orientation={orientation}
-                lastMove={lastMove}
-                arrows={arrows}
-                onMove={handleBoardMove}
-              />
-            </div>
-          </div>
-
-          {/* Arrow Legend & Toggles + FEN bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#262421] border border-[#3a3832] rounded-md px-3 py-2 text-xs">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-neutral-400 flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5 text-neutral-400" />
-                箭头:
-              </span>
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <label className="flex items-center gap-1 cursor-pointer select-none text-emerald-400">
                 <input
                   type="checkbox"
                   checked={showDanyaArrows}
                   onChange={(e) => setShowDanyaArrows(e.target.checked)}
                   className="accent-emerald-500"
                 />
-                <span className="text-emerald-400">Danya 实战</span>
+                Danya
               </label>
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <label className="flex items-center gap-1 cursor-pointer select-none text-amber-400">
                 <input
                   type="checkbox"
                   checked={showOppArrows}
                   onChange={(e) => setShowOppArrows(e.target.checked)}
                   className="accent-amber-500"
                 />
-                <span className="text-amber-400">对手应对</span>
+                对手
               </label>
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <label className="flex items-center gap-1 cursor-pointer select-none text-sky-400">
                 <input
                   type="checkbox"
                   checked={showEngineArrow}
                   onChange={(e) => setShowEngineArrow(e.target.checked)}
                   className="accent-sky-500"
                 />
-                <span className="text-sky-400">引擎推荐</span>
+                引擎
               </label>
             </div>
-
-            <button
-              onClick={handleCopyFen}
-              className="flex items-center gap-1 text-[11px] text-neutral-400 hover:text-white cursor-pointer"
-              title={currentFen}
-            >
-              {copiedFen ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedFen ? '已复制 FEN' : '复制 FEN'}
-            </button>
           </div>
-        </div>
 
-        {/* Right Column: Engine + Move List + Opening Explorer + Video Player */}
-        <div className="flex flex-col gap-3 min-w-0">
+          {/* Stockfish Top 3 Lines */}
           <EnginePanel
             enabled={engineEnabled}
             onToggle={() => setEngineEnabled((v) => !v)}
@@ -458,24 +470,132 @@ export function App() {
             onHoverUci={setHoveredUci}
           />
 
-          <MoveListPanel
-            history={history}
-            currentIndex={currentIndex}
-            activeGame={activeGame}
-            onJumpTo={setCurrentIndex}
-            onReset={handleReset}
-            onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-            onClearActiveGame={() => setActiveGame(null)}
-          />
+          {/* Tabs: Moves / Explorer / Videos */}
+          <div className="grid grid-cols-3 bg-[#1d1b18] border-b border-[#34322c] shrink-0 text-xs">
+            <button
+              onClick={() => setActiveTab('moves')}
+              className={`flex items-center justify-center gap-1.5 py-2 border-b-2 cursor-pointer transition-colors ${
+                activeTab === 'moves'
+                  ? 'border-[#4b8be6] text-white font-semibold bg-[#262421]'
+                  : 'border-transparent text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              <ListOrdered className="w-3.5 h-3.5" />
+              棋谱 {history.length > 1 ? `(${history.length - 1})` : ''}
+            </button>
+            <button
+              onClick={() => setActiveTab('explorer')}
+              className={`flex items-center justify-center gap-1.5 py-2 border-b-2 cursor-pointer transition-colors ${
+                activeTab === 'explorer'
+                  ? 'border-emerald-500 text-white font-semibold bg-[#262421]'
+                  : 'border-transparent text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              实战库 ({explorerCount})
+            </button>
+            <button
+              onClick={() => setActiveTab('videos')}
+              className={`flex items-center justify-center gap-1.5 py-2 border-b-2 cursor-pointer transition-colors ${
+                activeTab === 'videos'
+                  ? 'border-rose-500 text-white font-semibold bg-[#262421]'
+                  : 'border-transparent text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              <ListVideo className="w-3.5 h-3.5" />
+              视频 ({videoCount})
+            </button>
+          </div>
 
-          <OpeningExplorerPanel
-            position={positionData}
-            fullReady={fullReady}
-            onPlayMove={(san) => makeMove(san)}
-            onHoverUci={setHoveredUci}
-          />
+          {/* Scrollable Tab Content */}
+          <div className="flex-1 min-h-0 overflow-hidden bg-[#262421]">
+            {activeTab === 'moves' && (
+              <MoveListPanel
+                history={history}
+                currentIndex={currentIndex}
+                activeGame={activeGame}
+                onJumpTo={setCurrentIndex}
+                onClearActiveGame={() => setActiveGame(null)}
+              />
+            )}
+            {activeTab === 'explorer' && (
+              <OpeningExplorerPanel
+                position={positionData}
+                fullReady={fullReady}
+                onPlayMove={(san) => makeMove(san)}
+                onHoverUci={setHoveredUci}
+              />
+            )}
+            {activeTab === 'videos' && (
+              <VideoPanel position={positionData} games={games} onLoadGame={handleLoadGame} />
+            )}
+          </div>
 
-          <VideoPanel position={positionData} games={games} onLoadGame={handleLoadGame} />
+          {/* Bottom Chess.com-style Transport Bar */}
+          <div className="shrink-0 bg-[#1f1d1a] border-t border-[#34322c] px-2.5 py-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1 flex-1">
+              <button
+                onClick={() => setCurrentIndex(0)}
+                disabled={currentIndex <= 0}
+                className="flex-1 py-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-200 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                title="回到开局 (Home)"
+              >
+                <ChevronFirst className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))}
+                disabled={currentIndex <= 0}
+                className="flex-1 py-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-200 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                title="上一步 (←)"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setCurrentIndex(Math.min(history.length - 1, currentIndex + 1))}
+                disabled={currentIndex >= history.length - 1}
+                className="flex-1 py-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-200 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                title="下一步 (→)"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setCurrentIndex(history.length - 1)}
+                disabled={currentIndex >= history.length - 1}
+                className="flex-1 py-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-200 flex items-center justify-center disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                title="跳到最后 (End)"
+              >
+                <ChevronLast className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+                className="p-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-300 cursor-pointer"
+                title="翻转棋盘"
+              >
+                <ArrowUpDown className="w-4 h-4" />
+              </button>
+              <button
+                onClick={handleReset}
+                className="p-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-300 cursor-pointer"
+                title="重置棋盘"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button
+                onClick={handleCopyFen}
+                className="p-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-300 cursor-pointer"
+                title={`复制 FEN: ${currentFen}`}
+              >
+                {copiedFen ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       </main>
     </div>
