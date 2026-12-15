@@ -51,7 +51,7 @@ export function useStockfish(fen: string, enabled: boolean): UseStockfishResult 
       return;
     }
 
-    const worker = new Worker('/stockfish/stockfish-17.1-lite-single-03e3232.js');
+    const worker = new Worker(`${import.meta.env.BASE_URL}stockfish/stockfish-17.1-lite-single-03e3232.js`);
     workerRef.current = worker;
 
     worker.onmessage = (e: MessageEvent<string>) => {

@@ -26,7 +26,7 @@ export function useChessDatabase(): ChessDatabaseState {
     async function load() {
       try {
         // Phase 1: Instant boot openings (~78KB) so board & arrows work immediately
-        const bootRes = await fetch('/data/openings_boot.json');
+        const bootRes = await fetch(`${import.meta.env.BASE_URL}data/openings_boot.json`);
         if (bootRes.ok) {
           const bootData: PositionsMap = await bootRes.json();
           if (!cancelled) {
@@ -37,8 +37,8 @@ export function useChessDatabase(): ChessDatabaseState {
 
         // Phase 2: Load full positions index & games metadata in parallel
         const [posRes, gamesRes] = await Promise.all([
-          fetch('/data/positions_index.json'),
-          fetch('/data/games_meta.json'),
+          fetch(`${import.meta.env.BASE_URL}data/positions_index.json`),
+          fetch(`${import.meta.env.BASE_URL}data/games_meta.json`),
         ]);
 
         if (!posRes.ok || !gamesRes.ok) {
