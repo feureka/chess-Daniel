@@ -23,7 +23,6 @@ function getWhitePercent(line: EngineLine | undefined): number {
   if (line.scoreType === 'mate') {
     return line.score > 0 ? 100 : 0;
   }
-  // Smooth sigmoid mapping from centipawns to [4%, 96%]
   const pawns = line.score / 100;
   const winProb = 1 / (1 + Math.exp(-0.45 * pawns));
   return Math.max(4, Math.min(96, winProb * 100));
@@ -36,47 +35,42 @@ export const EvalBar: React.FC<EvalBarProps> = ({ topLine, orientation, enabled 
 
   return (
     <div
-      className="relative flex flex-col w-7 sm:w-8 h-full rounded overflow-hidden border border-[#3a3832] bg-[#24221e] select-none shrink-0"
+      className="relative flex flex-col self-stretch w-6 sm:w-8 rounded overflow-hidden border border-[#3a3832] bg-[#24221e] select-none shrink-0"
       title={enabled ? `引擎评估: ${scoreText}` : '引擎已关闭'}
     >
       {orientation === 'white' ? (
         <>
-          {/* Black bar on top */}
           <div
             className="w-full bg-[#2a2824] transition-all duration-300 ease-out"
-            style={{ height: `${100 - whitePct}%` }}
+            style={{ flexGrow: 100 - whitePct, flexBasis: 0 }}
           />
-          {/* White bar on bottom */}
           <div
             className="w-full bg-[#e8e6e1] transition-all duration-300 ease-out"
-            style={{ height: `${whitePct}%` }}
+            style={{ flexGrow: whitePct, flexBasis: 0 }}
           />
         </>
       ) : (
         <>
-          {/* White bar on top when flipped */}
           <div
             className="w-full bg-[#e8e6e1] transition-all duration-300 ease-out"
-            style={{ height: `${whitePct}%` }}
+            style={{ flexGrow: whitePct, flexBasis: 0 }}
           />
-          {/* Black bar on bottom */}
           <div
             className="w-full bg-[#2a2824] transition-all duration-300 ease-out"
-            style={{ height: `${100 - whitePct}%` }}
+            style={{ flexGrow: 100 - whitePct, flexBasis: 0 }}
           />
         </>
       )}
 
-      {/* Score label */}
       <span
-        className={`absolute left-0 right-0 text-center text-[10px] font-bold tracking-tight px-0.5 pointer-events-none ${
+        className={`absolute left-0 right-0 text-center text-[9px] sm:text-[10px] font-bold tracking-tight px-0.5 pointer-events-none ${
           orientation === 'white'
             ? isWhiteWinning
-              ? 'bottom-1.5 text-[#1b1a17]'
-              : 'top-1.5 text-[#e8e6e1]'
+              ? 'bottom-1 text-[#1b1a17]'
+              : 'top-1 text-[#e8e6e1]'
             : isWhiteWinning
-              ? 'top-1.5 text-[#1b1a17]'
-              : 'bottom-1.5 text-[#e8e6e1]'
+              ? 'top-1 text-[#1b1a17]'
+              : 'bottom-1 text-[#e8e6e1]'
         }`}
       >
         {scoreText}

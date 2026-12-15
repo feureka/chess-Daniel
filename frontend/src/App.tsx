@@ -56,7 +56,7 @@ export function App() {
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [boardTheme, setBoardTheme] = useState<BoardTheme>('blue');
   const [perspective, setPerspective] = useState<PlayPerspective>('white');
-  const [autoReply, setAutoReply] = useState(false);
+  const [autoReply, setAutoReply] = useState(true);
   const [activeTab, setActiveTab] = useState<RightTab>('explorer');
 
   const [engineEnabled, setEngineEnabled] = useState(true);
@@ -416,7 +416,7 @@ export function App() {
         </div>
 
         {/* Center: Eval Bar + [Top PlayerBar | Board | Bottom PlayerBar] */}
-        <div className="flex items-stretch gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none shrink-0">
+        <div className="flex items-stretch justify-center gap-1.5 sm:gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none shrink-0">
           <EvalBar topLine={lines[0]} orientation={orientation} enabled={engineEnabled} />
 
           <div className="flex-1 lg:flex-none flex flex-col gap-1.5 min-w-0 lg:w-[min(calc(100vh-150px),604px)] xl:w-[min(calc(100vh-150px),calc(100vw-790px),604px)]">
