@@ -5,8 +5,6 @@ import type { Key } from 'chessground/types';
 import type { DrawShape } from 'chessground/draw';
 import { Chess } from 'chess.js';
 
-export type BoardTheme = 'blue' | 'green' | 'wood';
-
 export type ArrowBrush =
   | 'greenStrong'
   | 'greenMid'
@@ -24,7 +22,6 @@ export interface BoardArrow {
 interface ChessBoardPanelProps {
   fen: string;
   orientation: 'white' | 'black';
-  theme: BoardTheme;
   lastMove?: [Key, Key];
   arrows: BoardArrow[];
   onMove: (from: Key, to: Key) => void;
@@ -54,7 +51,6 @@ function getLegalDests(fen: string): Map<Key, Key[]> {
 export const ChessBoardPanel: React.FC<ChessBoardPanelProps> = ({
   fen,
   orientation,
-  theme,
   lastMove,
   arrows,
   onMove,
@@ -116,7 +112,7 @@ export const ChessBoardPanel: React.FC<ChessBoardPanelProps> = ({
       },
       animation: {
         enabled: true,
-        duration: 180,
+        duration: 200,
       },
     });
 
@@ -157,12 +153,9 @@ export const ChessBoardPanel: React.FC<ChessBoardPanelProps> = ({
     api.setAutoShapes(shapes);
   }, [fen, orientation, lastMove, arrows]);
 
-  const themeClass =
-    theme === 'blue' ? 'board-theme-blue' : theme === 'green' ? 'board-theme-green' : '';
-
   return (
     <div
-      className={`relative w-full h-full aspect-square shadow-2xl rounded-sm overflow-hidden border border-[#2f2d28] ${themeClass}`}
+      className="relative w-full h-full aspect-square shadow-2xl rounded-sm overflow-hidden border border-[#2f2d28] board-theme-blue"
     >
       <div ref={containerRef} className="w-full h-full" />
     </div>

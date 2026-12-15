@@ -15,17 +15,20 @@ import {
   BookOpen,
   ListOrdered,
   ListVideo,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
-import { ChessBoardPanel, type BoardArrow, type BoardTheme } from './components/ChessBoardPanel';
+import { ChessBoardPanel, type BoardArrow } from './components/ChessBoardPanel';
 import { EvalBar } from './components/EvalBar';
 import { EnginePanel } from './components/EnginePanel';
 import { MoveListPanel } from './components/MoveListPanel';
 import { OpeningExplorerPanel } from './components/OpeningExplorerPanel';
 import { VideoPanel } from './components/VideoPanel';
-import { PlayerBar } from './components/PlayerBar';
+import { PlayerBar, type OpponentSource } from './components/PlayerBar';
 import { LeftInfoColumn } from './components/LeftInfoColumn';
 import { normalizeFen, useChessDatabase } from './hooks/useChessDatabase';
 import { useStockfish } from './hooks/useStockfish';
+import { playChessSound } from './utils/chessSounds';
 import type { GameMeta, HistoryNode, PlayPerspective } from './types/chess';
 
 const START_FEN = new Chess().fen();
@@ -54,9 +57,9 @@ export function App() {
   const [history, setHistory] = useState<HistoryNode[]>(INITIAL_HISTORY);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
-  const [boardTheme, setBoardTheme] = useState<BoardTheme>('blue');
   const [perspective, setPerspective] = useState<PlayPerspective>('white');
   const [autoReply, setAutoReply] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeTab, setActiveTab] = useState<RightTab>('explorer');
 
   const [engineEnabled, setEngineEnabled] = useState(true);
@@ -66,6 +69,7 @@ export function App() {
   const [hoveredUci, setHoveredUci] = useState<string | null>(null);
 
   const [activeGame, setActiveGame] = useState<GameMeta | null>(null);
+  const [lastReplySource, setLastReplySource] = useState<OpponentSource | null>(null);
   const [copiedFen, setCopiedFen] = useState(false);
 
   const currentNode = history[currentIndex] || history[0];
@@ -110,12 +114,22 @@ export function App() {
         });
         setCurrentIndex((idx) => idx + 1);
         setHoveredUci(null);
+
+        if (chess.inCheck()) {
+          playChessSound('check', soundEnabled);
+        } else if (result.captured) {
+          playChessSound('capture', soundEnabled);
+        } else if (result.san === 'O-O' || result.san === 'O-O-O') {
+          playChessSound('castle', soundEnabled);
+        } else {
+          playChessSound('move', soundEnabled);
+        }
         return true;
       } catch {
         return false;
       }
     },
-    [currentFen, currentIndex, currentNode.ply]
+    [currentFen, currentIndex, currentNode.ply, soundEnabled]
   );
 
   const handleBoardMove = useCallback(
@@ -171,6 +185,7 @@ export function App() {
     setHistory(INITIAL_HISTORY);
     setCurrentIndex(0);
     setActiveGame(null);
+    setLastReplySource(null);
     setHoveredUci(null);
   }, []);
 
@@ -215,7 +230,7 @@ export function App() {
     setActiveTab('moves');
   }, []);
 
-  // Auto-reply in Play White / Play Black mode
+  // Auto-reply in Play White / Play Black mode (Danya > Opponent > Stockfish)
   useEffect(() => {
     if (!autoReply || perspective === 'free' || activeGame) return;
     const isOpponentTurn =
@@ -225,23 +240,42 @@ export function App() {
 
     const topDanya = positionData?.d[0];
     const topOpp = positionData?.o[0];
-    let chosenSan: string | null = null;
-    if (topDanya && topOpp) {
-      const dCount = topDanya[2] + topDanya[3] + topDanya[4];
-      const oCount = topOpp[2] + topOpp[3] + topOpp[4];
-      chosenSan = dCount >= oCount ? topDanya[0] : topOpp[0];
-    } else if (topDanya) {
-      chosenSan = topDanya[0];
-    } else if (topOpp) {
-      chosenSan = topOpp[0];
+    const topEngineUci = engineEnabled && lines[0]?.pv[0] ? lines[0].pv[0] : null;
+
+    if (topDanya) {
+      const timer = setTimeout(() => {
+        setLastReplySource('danya');
+        makeMove(topDanya[0]);
+      }, 300);
+      return () => clearTimeout(timer);
     }
 
-    if (!chosenSan) return;
-    const timer = setTimeout(() => {
-      makeMove(chosenSan!);
-    }, 320);
-    return () => clearTimeout(timer);
-  }, [autoReply, perspective, currentTurn, positionData, activeGame, makeMove]);
+    if (topOpp) {
+      const timer = setTimeout(() => {
+        setLastReplySource('opp');
+        makeMove(topOpp[0]);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+
+    if (topEngineUci && topEngineUci.length >= 4) {
+      const timer = setTimeout(() => {
+        setLastReplySource('stockfish');
+        handlePlayUci(topEngineUci);
+      }, 350);
+      return () => clearTimeout(timer);
+    }
+  }, [autoReply, perspective, currentTurn, positionData, activeGame, engineEnabled, lines, makeMove, handlePlayUci]);
+
+  const currentOpponentSource: OpponentSource = useMemo(() => {
+    const isOpponentTurn =
+      (perspective === 'white' && currentTurn === 'b') ||
+      (perspective === 'black' && currentTurn === 'w');
+    if (!isOpponentTurn && lastReplySource) return lastReplySource;
+    if (positionData?.d.length) return 'danya';
+    if (positionData?.o.length) return 'opp';
+    return 'stockfish';
+  }, [perspective, currentTurn, lastReplySource, positionData]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -375,30 +409,29 @@ export function App() {
           </span>
         </div>
 
-        {/* Board Theme Switcher */}
-        <div className="flex items-center gap-1.5 text-xs shrink-0">
-          <span className="text-neutral-500 hidden sm:inline">棋盘:</span>
-          <div className="flex items-center bg-[#262421] p-0.5 rounded border border-[#3a3832]">
-            {(
-              [
-                ['blue', '蓝白'],
-                ['green', '绿白'],
-                ['wood', '木纹'],
-              ] as [BoardTheme, string][]
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setBoardTheme(key)}
-                className={`px-2 py-0.5 rounded text-[11px] cursor-pointer transition-colors ${
-                  boardTheme === key
-                    ? 'bg-[#4b8be6] text-white font-semibold'
-                    : 'text-neutral-400 hover:text-neutral-200'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        {/* Sound Toggle & Prominent Reset Button */}
+        <div className="flex items-center gap-2 text-xs shrink-0">
+          <button
+            onClick={() => setSoundEnabled((v) => !v)}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded border cursor-pointer transition-colors ${
+              soundEnabled
+                ? 'bg-[#262421] text-neutral-200 border-[#3a3832] hover:bg-[#302d28]'
+                : 'bg-[#1f1d1a] text-neutral-500 border-[#2f2d28] hover:text-neutral-300'
+            }`}
+            title={soundEnabled ? '关闭音效' : '开启音效'}
+          >
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-sky-400" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{soundEnabled ? '音效' : '静音'}</span>
+          </button>
+
+          <button
+            onClick={handleReset}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#4b8be6]/20 hover:bg-[#4b8be6]/30 text-[#7cb0f5] border border-[#4b8be6]/40 font-medium cursor-pointer transition-colors"
+            title="重置棋盘与分析状态"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>重置分析</span>
+          </button>
         </div>
       </header>
 
@@ -427,12 +460,13 @@ export function App() {
               activeGame={activeGame}
               currentIndex={currentIndex}
               currentTurn={currentTurn}
+              perspective={perspective}
+              opponentSource={currentOpponentSource}
             />
             <div className="w-full aspect-square lg:w-[min(calc(100vh-150px),604px)] lg:h-[min(calc(100vh-150px),604px)] xl:w-[min(calc(100vh-150px),calc(100vw-790px),604px)] xl:h-[min(calc(100vh-150px),calc(100vw-790px),604px)] shrink-0">
               <ChessBoardPanel
                 fen={currentFen}
                 orientation={orientation}
-                theme={boardTheme}
                 lastMove={lastMove}
                 arrows={arrows}
                 onMove={handleBoardMove}
@@ -443,6 +477,8 @@ export function App() {
               activeGame={activeGame}
               currentIndex={currentIndex}
               currentTurn={currentTurn}
+              perspective={perspective}
+              opponentSource={currentOpponentSource}
             />
           </div>
         </div>
@@ -651,10 +687,11 @@ export function App() {
               </button>
               <button
                 onClick={handleReset}
-                className="p-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-300 cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1.5 rounded bg-[#2a2824] hover:bg-[#35322d] text-neutral-200 text-[11px] cursor-pointer"
                 title="重置棋盘"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>重置</span>
               </button>
               <button
                 onClick={handleCopyFen}

@@ -246,13 +246,13 @@ export const LeftInfoColumn: React.FC<LeftInfoColumnProps> = ({
             <>
               {/* Opening Name & ECO */}
               <div>
-                <div className="flex items-center gap-1.5 mb-1">
+                <div className="flex items-start gap-1.5 mb-1">
                   {posStats.topOpening?.eco && (
-                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#4b8be6]/20 text-[#7cb0f5] border border-[#4b8be6]/30">
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#4b8be6]/20 text-[#7cb0f5] border border-[#4b8be6]/30 shrink-0 mt-0.5">
                       {posStats.topOpening.eco}
                     </span>
                   )}
-                  <span className="text-xs font-semibold text-white line-clamp-1">
+                  <span className="text-xs font-semibold text-white leading-snug">
                     {ply === 0 ? '初始局面 (Starting Position)' : posStats.topOpening?.name}
                   </span>
                 </div>

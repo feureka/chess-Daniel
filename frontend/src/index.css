@@ -54,7 +54,7 @@ cg-board {
   padding-right: 4px;
 }
 
-/* Theme: Blue-White (Chess.com Blue style) */
+/* Blue-White Board Theme (Chess.com Blue style) */
 .board-theme-blue cg-board {
   background-color: #f0f1f0;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' x='0' y='0' fill='%23f0f1f0'/%3E%3Crect width='1' height='1' x='1' y='0' fill='%234b8be6'/%3E%3Crect width='1' height='1' x='0' y='1' fill='%234b8be6'/%3E%3Crect width='1' height='1' x='1' y='1' fill='%23f0f1f0'/%3E%3C/svg%3E");
@@ -75,25 +75,34 @@ cg-board {
   color: #f0f1f0;
 }
 
-/* Theme: Green-White (Chess.com Tournament Green) */
-.board-theme-green cg-board {
-  background-color: #eeeed2;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='1' height='1' x='0' y='0' fill='%23eeeed2'/%3E%3Crect width='1' height='1' x='1' y='0' fill='%23769656'/%3E%3Crect width='1' height='1' x='0' y='1' fill='%23769656'/%3E%3Crect width='1' height='1' x='1' y='1' fill='%23eeeed2'/%3E%3C/svg%3E");
-  background-size: 25% 25%;
+/* Chess.com-style move indicators, highlights, and piece drag/hover polish */
+.board-theme-blue cg-board square.last-move {
+  background-color: rgba(255, 255, 51, 0.42);
 }
 
-.board-theme-green .orientation-white .ranks :nth-child(odd),
-.board-theme-green .orientation-white .files :nth-child(even),
-.board-theme-green .orientation-black .ranks :nth-child(even),
-.board-theme-green .orientation-black .files :nth-child(odd) {
-  color: #5b783e;
+.board-theme-blue cg-board square.selected {
+  background-color: rgba(255, 255, 51, 0.55);
 }
 
-.board-theme-green .orientation-white .ranks :nth-child(even),
-.board-theme-green .orientation-white .files :nth-child(odd),
-.board-theme-green .orientation-black .ranks :nth-child(odd),
-.board-theme-green .orientation-black .files :nth-child(even) {
-  color: #eeeed2;
+.board-theme-blue cg-board square.move-dest {
+  background: radial-gradient(rgba(0, 0, 0, 0.16) 20%, transparent 22%);
+  transition: transform 0.1s ease, background 0.12s ease;
+}
+
+.board-theme-blue cg-board square.move-dest:hover {
+  background: radial-gradient(rgba(0, 0, 0, 0.25) 26%, rgba(0, 0, 0, 0.08) 28%, rgba(0, 0, 0, 0.08) 100%);
+}
+
+.board-theme-blue cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 74%, rgba(0, 0, 0, 0.18) 76%, rgba(0, 0, 0, 0.18) 92%, transparent 94%);
+}
+
+.board-theme-blue cg-board square.oc.move-dest:hover {
+  background: radial-gradient(rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.08) 74%, rgba(0, 0, 0, 0.26) 76%, rgba(0, 0, 0, 0.26) 94%, transparent 96%);
+}
+
+.cg-wrap piece.dragging {
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
 }
 
 /* Custom thin scrollbars for dark analysis workspace */
