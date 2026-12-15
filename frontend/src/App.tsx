@@ -416,17 +416,17 @@ export function App() {
         </div>
 
         {/* Center: Eval Bar + [Top PlayerBar | Board | Bottom PlayerBar] */}
-        <div className="flex items-stretch gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none lg:h-[min(calc(100vh-74px),680px)] shrink-0">
+        <div className="flex items-stretch gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none shrink-0">
           <EvalBar topLine={lines[0]} orientation={orientation} enabled={engineEnabled} />
 
-          <div className="flex-1 lg:flex-none flex flex-col gap-1.5 min-h-0">
+          <div className="flex-1 lg:flex-none flex flex-col gap-1.5 min-w-0 lg:w-[min(calc(100vh-150px),604px)] xl:w-[min(calc(100vh-150px),calc(100vw-790px),604px)]">
             <PlayerBar
               side={topPlayerSide}
               activeGame={activeGame}
               currentIndex={currentIndex}
               currentTurn={currentTurn}
             />
-            <div className="flex-1 min-h-0 aspect-square">
+            <div className="w-full aspect-square lg:w-[min(calc(100vh-150px),604px)] lg:h-[min(calc(100vh-150px),604px)] xl:w-[min(calc(100vh-150px),calc(100vw-790px),604px)] xl:h-[min(calc(100vh-150px),calc(100vw-790px),604px)] shrink-0">
               <ChessBoardPanel
                 fen={currentFen}
                 orientation={orientation}
@@ -446,7 +446,7 @@ export function App() {
         </div>
 
         {/* Right: Fixed-Height Unified Analysis Panel */}
-        <div className="w-full max-w-[600px] lg:w-[410px] xl:w-[430px] h-[540px] lg:h-[min(calc(100vh-74px),680px)] bg-[#262421] border border-[#3a3832] rounded-md flex flex-col overflow-hidden shrink-0">
+        <div className="w-full max-w-[600px] lg:w-[400px] 2xl:w-[430px] h-[540px] lg:h-[min(calc(100vh-74px),680px)] bg-[#262421] border border-[#3a3832] rounded-md flex flex-col overflow-hidden shrink-0">
           {/* Perspective & Arrow Controls */}
           <div className="px-2.5 py-1.5 bg-[#1f1d1a] border-b border-[#32302a] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex items-center bg-[#2a2824] p-0.5 rounded border border-[#3a3832] text-[11px]">

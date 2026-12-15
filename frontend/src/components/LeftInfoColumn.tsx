@@ -154,7 +154,7 @@ export const LeftInfoColumn: React.FC<LeftInfoColumnProps> = ({
       : activeGame?.ts ?? 0;
 
   return (
-    <aside className="hidden xl:flex flex-col gap-3 w-[320px] 2xl:w-[350px] h-full overflow-hidden shrink-0">
+    <aside className="hidden xl:flex flex-col gap-3 w-[300px] 2xl:w-[340px] h-full overflow-hidden shrink-0">
       {/* Top: Synced Video Player Card */}
       <div className="bg-[#262421] border border-[#3a3832] rounded-md overflow-hidden flex flex-col shrink-0">
         <div className="px-3 py-1.5 bg-[#1f1d1a] border-b border-[#32302a] flex items-center justify-between">

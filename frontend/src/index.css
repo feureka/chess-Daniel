@@ -17,6 +17,10 @@
   height: 100%;
 }
 
+cg-board {
+  touch-action: none;
+}
+
 /* Put coordinates inside board squares like Chess.com */
 .cg-wrap coords.ranks {
   top: 2px;
