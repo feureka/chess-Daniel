@@ -14,6 +14,9 @@ export interface GameMeta {
   ts: number; // Video start timestamp (seconds)
   moves: string[]; // Full SAN move list
   mts: number[]; // Estimated video timestamp per ply
+  clks?: (number | null)[]; // Remaining clock seconds per ply
+  da?: number; // Danya accuracy %
+  oa?: number; // Opponent accuracy %
 }
 
 // [san, uci, wins, draws, losses]

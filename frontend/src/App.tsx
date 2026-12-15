@@ -22,6 +22,8 @@ import { EnginePanel } from './components/EnginePanel';
 import { MoveListPanel } from './components/MoveListPanel';
 import { OpeningExplorerPanel } from './components/OpeningExplorerPanel';
 import { VideoPanel } from './components/VideoPanel';
+import { PlayerBar } from './components/PlayerBar';
+import { LeftInfoColumn } from './components/LeftInfoColumn';
 import { normalizeFen, useChessDatabase } from './hooks/useChessDatabase';
 import { useStockfish } from './hooks/useStockfish';
 import type { GameMeta, HistoryNode, PlayPerspective } from './types/chess';
@@ -135,6 +137,36 @@ export function App() {
     [makeMove]
   );
 
+  const handlePlayOpeningLine = useCallback((moves: string[]) => {
+    const chess = new Chess();
+    const nodes: HistoryNode[] = [
+      {
+        fen: chess.fen(),
+        san: null,
+        uci: null,
+        ply: 0,
+        moveNumber: 0,
+        color: null,
+      },
+    ];
+    for (let i = 0; i < moves.length; i++) {
+      const m = chess.move(moves[i]);
+      if (!m) break;
+      nodes.push({
+        fen: chess.fen(),
+        san: m.san,
+        uci: `${m.from}${m.to}${m.promotion ?? ''}`,
+        ply: i + 1,
+        moveNumber: Math.ceil((i + 1) / 2),
+        color: m.color,
+      });
+    }
+    setActiveGame(null);
+    setHistory(nodes);
+    setCurrentIndex(nodes.length - 1);
+    setHoveredUci(null);
+  }, []);
+
   const handleReset = useCallback(() => {
     setHistory(INITIAL_HISTORY);
     setCurrentIndex(0);
@@ -239,7 +271,7 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [history.length]);
 
-  // Clean SVG arrows without numbers (thickness reflects frequency, max ~4 arrows)
+  // Clean SVG arrows without numbers (thickness reflects frequency)
   const arrows = useMemo<BoardArrow[]>(() => {
     const list: BoardArrow[] = [];
     const seen = new Set<string>();
@@ -311,8 +343,19 @@ export function App() {
     setTimeout(() => setCopiedFen(false), 1500);
   };
 
-  const explorerCount = (positionData?.d.length ?? 0) + (positionData?.o.length ?? 0);
+  // Deduplicated move count for Explorer tab badge
+  const explorerCount = useMemo(() => {
+    if (!positionData) return 0;
+    const set = new Set<string>();
+    positionData.d.forEach((m) => set.add(m[0]));
+    positionData.o.forEach((m) => set.add(m[0]));
+    return set.size;
+  }, [positionData]);
+
   const videoCount = positionData?.v.length ?? 0;
+
+  const topPlayerSide = orientation === 'white' ? 'black' : 'white';
+  const bottomPlayerSide = orientation === 'white' ? 'white' : 'black';
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#161512] text-[#cfcfcf] flex flex-col">
@@ -357,31 +400,59 @@ export function App() {
         </div>
       </header>
 
-      {/* Single-Screen Workspace */}
-      <main className="flex-1 min-h-0 w-full max-w-[1320px] mx-auto p-2.5 sm:p-4 flex flex-col lg:flex-row items-center justify-center gap-3 lg:gap-4">
-        {/* Left: Eval Bar + Full-Height Square Board */}
-        <div className="flex items-stretch gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none lg:h-[min(calc(100vh-80px),680px)] shrink-0">
+      {/* 3-Column Single-Screen Workspace */}
+      <main className="flex-1 min-h-0 w-full max-w-[1520px] mx-auto p-2.5 sm:p-3.5 flex flex-col lg:flex-row items-center justify-center gap-3">
+        {/* Left Column (Video Sync + Position Card, visible on xl+) */}
+        <div className="hidden xl:block h-[min(calc(100vh-74px),680px)] shrink-0">
+          <LeftInfoColumn
+            position={positionData}
+            games={games}
+            activeGame={activeGame}
+            currentIndex={currentIndex}
+            ply={currentNode.ply}
+            onLoadGame={handleLoadGame}
+            onPlayOpeningLine={handlePlayOpeningLine}
+          />
+        </div>
+
+        {/* Center: Eval Bar + [Top PlayerBar | Board | Bottom PlayerBar] */}
+        <div className="flex items-stretch gap-2 w-full max-w-[600px] lg:w-auto lg:max-w-none lg:h-[min(calc(100vh-74px),680px)] shrink-0">
           <EvalBar topLine={lines[0]} orientation={orientation} enabled={engineEnabled} />
-          <div className="flex-1 lg:flex-none lg:h-full aspect-square">
-            <ChessBoardPanel
-              fen={currentFen}
-              orientation={orientation}
-              theme={boardTheme}
-              lastMove={lastMove}
-              arrows={arrows}
-              onMove={handleBoardMove}
+
+          <div className="flex-1 lg:flex-none flex flex-col gap-1.5 min-h-0">
+            <PlayerBar
+              side={topPlayerSide}
+              activeGame={activeGame}
+              currentIndex={currentIndex}
+              currentTurn={currentTurn}
+            />
+            <div className="flex-1 min-h-0 aspect-square">
+              <ChessBoardPanel
+                fen={currentFen}
+                orientation={orientation}
+                theme={boardTheme}
+                lastMove={lastMove}
+                arrows={arrows}
+                onMove={handleBoardMove}
+              />
+            </div>
+            <PlayerBar
+              side={bottomPlayerSide}
+              activeGame={activeGame}
+              currentIndex={currentIndex}
+              currentTurn={currentTurn}
             />
           </div>
         </div>
 
         {/* Right: Fixed-Height Unified Analysis Panel */}
-        <div className="w-full max-w-[600px] lg:w-[440px] xl:w-[480px] h-[540px] lg:h-[min(calc(100vh-80px),680px)] bg-[#262421] border border-[#3a3832] rounded-md flex flex-col overflow-hidden shrink-0">
+        <div className="w-full max-w-[600px] lg:w-[410px] xl:w-[430px] h-[540px] lg:h-[min(calc(100vh-74px),680px)] bg-[#262421] border border-[#3a3832] rounded-md flex flex-col overflow-hidden shrink-0">
           {/* Perspective & Arrow Controls */}
-          <div className="px-2.5 py-2 bg-[#1f1d1a] border-b border-[#32302a] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="px-2.5 py-1.5 bg-[#1f1d1a] border-b border-[#32302a] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex items-center bg-[#2a2824] p-0.5 rounded border border-[#3a3832] text-[11px]">
               <button
                 onClick={() => handlePerspectiveChange('white')}
-                className={`px-2 py-1 rounded cursor-pointer transition-colors ${
+                className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
                   perspective === 'white'
                     ? 'bg-[#e8e6e1] text-[#161512] font-semibold'
                     : 'text-neutral-300 hover:text-white'
@@ -391,7 +462,7 @@ export function App() {
               </button>
               <button
                 onClick={() => handlePerspectiveChange('black')}
-                className={`px-2 py-1 rounded cursor-pointer transition-colors ${
+                className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
                   perspective === 'black'
                     ? 'bg-[#3b3933] text-white font-semibold'
                     : 'text-neutral-300 hover:text-white'
@@ -401,7 +472,7 @@ export function App() {
               </button>
               <button
                 onClick={() => handlePerspectiveChange('free')}
-                className={`px-2 py-1 rounded cursor-pointer transition-colors flex items-center gap-1 ${
+                className={`px-2 py-0.5 rounded cursor-pointer transition-colors flex items-center gap-1 ${
                   perspective === 'free'
                     ? 'bg-sky-600/30 text-sky-200 font-semibold'
                     : 'text-neutral-300 hover:text-white'
@@ -416,7 +487,7 @@ export function App() {
               {perspective !== 'free' && (
                 <button
                   onClick={() => setAutoReply((v) => !v)}
-                  className={`flex items-center gap-1 px-2 py-1 rounded border cursor-pointer transition-colors ${
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer transition-colors ${
                     autoReply
                       ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40'
                       : 'bg-[#2a2824] text-neutral-400 border-[#3a3832] hover:text-neutral-200'

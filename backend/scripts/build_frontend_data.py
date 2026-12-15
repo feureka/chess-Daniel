@@ -229,6 +229,7 @@ def main() -> None:
             board = game_obj.board()
             san_moves: List[str] = []
             ts_offsets: List[int] = []
+            clks: List[Optional[int]] = []
 
             prev_white_clk = float(base_sec)
             prev_black_clk = float(base_sec)
@@ -294,6 +295,7 @@ def main() -> None:
 
                 san_moves.append(san)
                 ts_offsets.append(move_ts)
+                clks.append(int(round(clk)) if clk is not None else None)
 
                 board.push(move)
                 node = next_node
@@ -307,25 +309,35 @@ def main() -> None:
             if final_fen not in fens_visited_in_game:
                 pos_map[final_fen]["v"].append([gid, start_ts + int(round(elapsed_total))])
 
-            games_meta.append(
-                {
-                    "id": gid,
-                    "vid": video_id,
-                    "title": yt_titles.get(video_id, f"{series_name} - {opening_name}"),
-                    "series": series_name,
-                    "dc": danya_color,
-                    "de": danya_elo,
-                    "opp": opp_name,
-                    "oe": opp_elo,
-                    "res": result_str,
-                    "dr": danya_res,
-                    "eco": eco_code,
-                    "open": opening_name,
-                    "ts": start_ts,
-                    "moves": san_moves,
-                    "mts": ts_offsets,
-                }
-            )
+            accuracies = api_game.get("accuracies") or {}
+            white_acc = accuracies.get("white")
+            black_acc = accuracies.get("black")
+            danya_acc = white_acc if danya_color == "w" else black_acc
+            opp_acc = black_acc if danya_color == "w" else white_acc
+
+            game_record: Dict[str, Any] = {
+                "id": gid,
+                "vid": video_id,
+                "title": yt_titles.get(video_id, f"{series_name} - {opening_name}"),
+                "series": series_name,
+                "dc": danya_color,
+                "de": danya_elo,
+                "opp": opp_name,
+                "oe": opp_elo,
+                "res": result_str,
+                "dr": danya_res,
+                "eco": eco_code,
+                "open": opening_name,
+                "ts": start_ts,
+                "moves": san_moves,
+                "mts": ts_offsets,
+                "clks": clks,
+            }
+            if danya_acc is not None:
+                game_record["da"] = round(float(danya_acc), 1)
+            if opp_acc is not None:
+                game_record["oa"] = round(float(opp_acc), 1)
+            games_meta.append(game_record)
             gid += 1
 
     # Convert pos_map buckets from dict to sorted lists:

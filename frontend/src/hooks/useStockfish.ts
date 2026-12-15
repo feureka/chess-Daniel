@@ -142,9 +142,9 @@ export function useStockfish(fen: string, enabled: boolean): UseStockfishResult 
     const timer = setTimeout(() => {
       worker.postMessage('stop');
       worker.postMessage(`position fen ${fen}`);
-      worker.postMessage('go depth 16');
+      worker.postMessage('go depth 14');
       setIsAnalyzing(true);
-    }, 80);
+    }, 60);
 
     return () => {
       clearTimeout(timer);
