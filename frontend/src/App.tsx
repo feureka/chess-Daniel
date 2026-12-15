@@ -362,9 +362,11 @@ export function App() {
       {/* Slim Top Header */}
       <header className="shrink-0 border-b border-[#2c2a25] bg-[#1b1a17] px-3 sm:px-5 h-11 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded bg-[#4b8be6]/20 border border-[#4b8be6]/40 flex items-center justify-center text-[#4b8be6] font-bold text-base shrink-0">
-            ♞
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}img/danya-icon.jpg`}
+            alt="Danya Chess Analyzer"
+            className="w-7 h-7 rounded object-cover border border-amber-500/40 shrink-0"
+          />
           <h1 className="text-sm font-bold text-white tracking-tight truncate">
             Danya Chess Analyzer
           </h1>
