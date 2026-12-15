@@ -1,5 +1,7 @@
 # Danya Chess Analyzer (Daniel Naroditsky 实战分析与视频对照)
 
+**简体中文** | [English](./README.en.md)
+
 > 基于 **Daniel Naroditsky (Danya)** YouTube Speedrun 系列的国际象棋实战分析台：支持 **Chessground SVG 箭头提示、Stockfish 17.1 WASM 本地引擎评分、开局库胜率统计、整局 PGN 复盘与 YouTube 视频精确时间戳页内同步播放**。
 
 ---
