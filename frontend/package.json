@@ -1,0 +1,29 @@
+{
+  "name": "chess-memory-frontend",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "postinstall": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('public/stockfish',{recursive:true});for(const f of ['stockfish-17.1-lite-single-03e3232.js','stockfish-17.1-lite-single-03e3232.wasm'])fs.copyFileSync(p.join('node_modules/stockfish/src',f),p.join('public/stockfish',f))\"",
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "build:data": "python ../backend/scripts/build_frontend_data.py"
+  },
+  "dependencies": {
+    "chess.js": "^1.1.0",
+    "chessground": "^9.2.1",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "stockfish": "^17.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.1.0"
+  }
+}

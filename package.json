@@ -1,0 +1,10 @@
+{
+  "name": "chess-memory",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview",
+    "build:data": "python backend/scripts/build_frontend_data.py"
+  }
+}
